@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111827" />
+  <title>Xiaomi Store CCM · Cloud Sales Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f3f4f6;
+      color: #111827;
+      margin: 0;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #e5e7eb; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+
+    .header-dark {
+      background: linear-gradient(135deg, #111827 0%, #1f2937 70%, #27272a 100%);
+    }
+    .input-field {
+      width: 100%;
+      border: 1.5px solid #d1d5db;
+      border-radius: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.925rem;
+      background-color: #ffffff;
+      color: #111827;
+      transition: all 0.15s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #ff6900;
+      box-shadow: 0 0 0 3px rgba(255, 105, 0, 0.15);
+    }
+    .card-box {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 1rem;
+      box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spinSlow 0.8s linear infinite;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+    }
+  </style>
+</head>
+<body class="antialiased pb-16">
+
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
+
+    <!-- ========================================================= -->
+    <!-- HEADER & STATUS KONEKSI GOOGLE SHEETS                     -->
+    <!-- ========================================================= -->
+    <header class="header-dark text-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-[#ff6900] text-white text-[11px] font-black tracking-wider uppercase">
+              MI STORE N140
+            </span>
+            <!-- BADGE STATUS KONEKSI REAL-TIME -->
+            <span id="connBadge" class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30">
+              <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="connText">Mode Offline / Belum Terkoneksi</span>
+            </span>
+            <!-- BADGE ANTREAN OFFLINE JIKA ADA -->
+            <span id="queueBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-500/25 text-red-200 border border-red-400/40">
+              ⏳ <span id="queueCount">0</span> Antrean Belum Sync
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-white">
+            Xiaomi Store Cilegon Center Mall · Sales Dashboard
+          </h1>
+          <p class="text-gray-300 text-xs sm:text-sm mt-1">
+            Cloud Sync Google Sheets · Daily & MTD Performance Tracker (Epi, Erna, Hotib, Putanah)
+          </p>
+        </div>
+
+        <!-- ACTION BUTTONS HEADER -->
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="btnSyncNow" onclick="syncAllWithCloud(true)" class="bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer">
+            <svg id="syncIcon" class="w-4 h-4 text-[#ff6900]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Sync Sekarang</span>
+          </button>
+
+          <button onclick="openSetupModal()" class="bg-[#ff6900] hover:bg-[#e05d00] active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-lg shadow-orange-950/30 transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            <span>Pengaturan & Script Google Sheets</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- NAVIGATION TABS (3 TAB UTAMA)                             -->
+    <!-- ========================================================= -->
+    <nav class="grid grid-cols-3 sm:flex sm:items-center gap-2 mt-4 mb-5 no-print">
+      <button id="navTabDashboard" onclick="switchTab('dashboard')" class="px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#111827] text-white shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+        <span>📊 Dashboard Utama</span>
+      </button>
+      <button id="navTabInput" onclick="switchTab('input')" class="px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition flex items-center justify-center gap-2 cursor-pointer">
+        <span>✍️ Input Report Staff</span>
+      </button>
+      <button id="navTabTarget" onclick="switchTab('target')" class="px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition flex items-center justify-center gap-2 cursor-pointer">
+        <span>🎯 Set Target Bulanan</span>
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: DASHBOARD UTAMA (DAILY & MTD)                      -->
+    <!-- ========================================================= -->
+    <section id="tabDashboard" class="space-y-6">
+
+      <!-- FILTER BAR: PERIODE (HARI INI VS MTD), TANGGAL & FILTER STAFF -->
+      <div class="card-box p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- TOGGLE HARI INI VS MTD -->
+          <div class="inline-flex bg-gray-100 p-1 rounded-xl border border-gray-200">
+            <button id="btnPeriodDaily" onclick="setPeriodMode('daily')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-gray-600 hover:text-gray-900 transition cursor-pointer">
+              Hari Ini
+            </button>
+            <button id="btnPeriodMTD" onclick="setPeriodMode('mtd')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#ff6900] text-white shadow-xs transition cursor-pointer">
+              MTD (Month-to-Date)
+            </button>
+          </div>
+
+          <!-- PEMILIH TANGGAL -->
+          <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5">
+            <label for="filterDate" class="text-xs font-bold text-gray-500">Tanggal:</label>
+            <input type="date" id="filterDate" class="bg-transparent text-xs sm:text-sm font-extrabold text-gray-900 focus:outline-none cursor-pointer" onchange="onFilterDateChange(this.value)" />
+          </div>
+
+          <!-- FILTER STAFF -->
+          <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5">
+            <label for="filterStaff" class="text-xs font-bold text-gray-500">Staff:</label>
+            <select id="filterStaff" class="bg-transparent text-xs sm:text-sm font-extrabold text-gray-900 focus:outline-none cursor-pointer" onchange="renderDashboard()">
+              <option value="ALL">Semua Staff (Store Total)</option>
+              <option value="Epi Septiyudin">Epi Septiyudin</option>
+              <option value="Erna Setiawati">Erna Setiawati</option>
+              <option value="Muhamad Hotib">Muhamad Hotib</option>
+              <option value="Putanah">Putanah</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- INFO RUN-RATE & TOMBOL COPY WA -->
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3">
+          <div id="runRateSummaryBadge" class="text-xs font-bold text-gray-600 bg-orange-50 border border-orange-200/80 px-3 py-1.5 rounded-xl">
+            Run-Rate: Hari ke-6 / 31
+          </div>
+          <button onclick="copyWhatsAppReport()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer no-print">
+            <span>📋 Copy Laporan WA</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 9 KPI CARDS UTAMA -->
+      <div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
+          <h2 class="text-sm sm:text-base font-black text-gray-900 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-[#ff6900] rounded-full"></span>
+            <span id="kpiSectionTitle">Ringkasan 9 Metrik Utama (MTD & Estimasi Akhir Bulan)</span>
+          </h2>
+          <span id="lastSyncLabel" class="text-[11px] font-semibold text-gray-500">Terakhir sync: Belum pernah</span>
+        </div>
+
+        <div id="kpiCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <!-- Diisi via JavaScript -->
+        </div>
+      </div>
+
+      <!-- SPOTLIGHT: TOP VS MOST UNDER PER KATEGORI -->
+      <div class="card-box p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-100">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#ff6900]">Daily & MTD Coaching Spotlight</span>
+            <h3 class="text-base sm:text-lg font-black text-gray-900">
+              TOP vs MOST UNDER di Setiap Kategori (<span id="spotlightPeriodText">MTD</span>)
+            </h3>
+          </div>
+          <p class="text-xs text-gray-500">Perbandingan otomatis ke-4 ERO pada 12 indikator utama</p>
+        </div>
+
+        <div id="spotlightGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          <!-- Diisi via JavaScript -->
+        </div>
+      </div>
+
+      <!-- TABEL REKAPITULASI PER STAFF -->
+      <div class="card-box p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-gray-900">
+              Tabel Rekapitulasi Per Staff (<span id="tablePeriodText">MTD</span>)
+            </h3>
+            <p class="text-xs text-gray-500">Diurutkan berdasarkan kontribusi Device Value tertinggi</p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <button onclick="exportCSV()" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-gray-700 cursor-pointer">
+              ⬇ Download CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-gray-200">
+          <table class="w-full text-left border-collapse min-w-[940px]">
+            <thead>
+              <tr class="bg-[#111827] text-white text-[11px] uppercase tracking-wider">
+                <th class="py-3 px-3.5 font-extrabold sticky left-0 bg-[#111827] z-10">Nama Staff</th>
+                <th class="py-3 px-3 font-extrabold text-right">Device (Qty / Val)</th>
+                <th class="py-3 px-3 font-extrabold text-right">CE (Qty / Val)</th>
+                <th class="py-3 px-3 font-extrabold text-right">Acc (Qty / Val)</th>
+                <th class="py-3 px-3 font-extrabold text-center bg-gray-800">AR (%)</th>
+                <th class="py-3 px-3 font-extrabold text-center bg-gray-800">SOB (%)</th>
+                <th class="py-3 px-3 font-extrabold text-right">CPS</th>
+                <th class="py-3 px-3 font-extrabold text-right">Big App</th>
+                <th class="py-3 px-3 font-extrabold text-right">Trade-in</th>
+                <th class="py-3 px-3 font-extrabold text-right">CE (TV)</th>
+              </tr>
+            </thead>
+            <tbody id="staffSummaryBody" class="divide-y divide-gray-100 text-xs sm:text-sm">
+              <!-- Diisi via JavaScript -->
+            </tbody>
+            <tfoot id="staffSummaryFoot" class="bg-gray-100 font-extrabold text-xs sm:text-sm border-t-2 border-gray-300">
+              <!-- Total Store -->
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: INPUT REPORT STAFF (SYNC KE GOOGLE SHEETS)         -->
+    <!-- ========================================================= -->
+    <section id="tabInput" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- FORM INPUT HARIAN -->
+        <div class="lg:col-span-7 card-box p-5 sm:p-6">
+          <div class="border-b border-gray-100 pb-4 mb-5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#ff6900]">ERO Daily Sales Entry</span>
+            <h2 class="text-lg sm:text-xl font-black text-gray-900">Input Laporan Penjualan Harian</h2>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Pilih nama Anda dan tanggal hari ini. Jika Anda input ulang di tanggal yang sama, baris di Google Sheets otomatis diperbarui (tidak ganda).
+            </p>
+          </div>
+
+          <form id="salesInputForm" onsubmit="submitSalesToCloud(event)" class="space-y-4">
+            <!-- NAMA STAFF & TANGGAL -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-extrabold text-gray-700 mb-1.5">Nama Staff (ERO)</label>
+                <select id="inStaff" required class="input-field font-extrabold" onchange="prefillFormFromExisting()">
+                  <option value="Epi Septiyudin">Epi Septiyudin</option>
+                  <option value="Erna Setiawati">Erna Setiawati</option>
+                  <option value="Muhamad Hotib">Muhamad Hotib</option>
+                  <option value="Putanah">Putanah</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-gray-700 mb-1.5">Tanggal Laporan</label>
+                <input type="date" id="inDate" required class="input-field font-bold" onchange="prefillFormFromExisting()" />
+              </div>
+            </div>
+
+            <div id="existingRowBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 text-xs px-3.5 py-2.5 rounded-xl font-semibold">
+              ℹ️ Data untuk staff & tanggal ini sudah tercatat. Menyimpan akan memperbarui data yang ada.
+            </div>
+
+            <!-- 1. DEVICE -->
+            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80">
+              <div class="text-xs font-black text-gray-800 uppercase tracking-wide mb-2.5 flex items-center justify-between">
+                <span>1. Device (Smartphone / Tablet)</span>
+                <span class="text-[11px] font-semibold text-gray-500">Dasar AR & SOB</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Device Qty (Unit)</label>
+                  <input type="number" id="inDevQty" min="0" placeholder="0" class="input-field font-bold" oninput="calculateLiveRatios()" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Device Value (Rp)</label>
+                  <input type="text" inputmode="numeric" id="inDevVal" placeholder="0" class="input-field font-bold" oninput="formatRupiahInput(this); calculateLiveRatios()" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. CE (ECOSYSTEM) -->
+            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80">
+              <div class="text-xs font-black text-gray-800 uppercase tracking-wide mb-2.5">
+                2. CE (Connected Ecosystem / AIoT)
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">CE Qty (Unit)</label>
+                  <input type="number" id="inCeQty" min="0" placeholder="0" class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">CE Value (Rp)</label>
+                  <input type="text" inputmode="numeric" id="inCeVal" placeholder="0" class="input-field font-bold" oninput="formatRupiahInput(this)" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. ACCESSORIES + LIVE AR & SOB -->
+            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80">
+              <div class="text-xs font-black text-gray-800 uppercase tracking-wide mb-2.5 flex items-center justify-between">
+                <span>3. Accessories (Acc)</span>
+                <span class="text-[11px] font-semibold text-gray-500">Buds, Band, Watch, Charger, PB</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Accessories Qty (Unit)</label>
+                  <input type="number" id="inAccQty" min="0" placeholder="0" class="input-field font-bold" oninput="calculateLiveRatios()" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Accessories Value (Rp)</label>
+                  <input type="text" inputmode="numeric" id="inAccVal" placeholder="0" class="input-field font-bold" oninput="formatRupiahInput(this); calculateLiveRatios()" />
+                </div>
+              </div>
+
+              <!-- LIVE PREVIEW AR % & SOB % -->
+              <div class="mt-3 pt-3 border-t border-gray-200 grid grid-cols-2 gap-2.5">
+                <div class="bg-orange-50 border border-orange-200 rounded-xl p-2.5">
+                  <div class="text-[10px] font-extrabold uppercase text-orange-800">4. Live AR % (Acc Qty ÷ Dev Qty)</div>
+                  <div id="livePreviewAR" class="text-lg font-black text-[#ff6900] mt-0.5">0.0%</div>
+                </div>
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+                  <div class="text-[10px] font-extrabold uppercase text-sky-800">5. Live SOB % (Acc Val ÷ Dev Val)</div>
+                  <div id="livePreviewSOB" class="text-lg font-black text-sky-900 mt-0.5">0.0%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6, 7, 8, 9: CPS, BIG APPLIANCE, TRADE-IN, CE TV -->
+            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80">
+              <div class="text-xs font-black text-gray-800 uppercase tracking-wide mb-2.5">
+                6 – 9. Focus Category (Qty)
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">6. CPS (Qty)</label>
+                  <input type="number" id="inCpsQty" min="0" placeholder="0" class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">7. Big App (Qty)</label>
+                  <input type="number" id="inBigQty" min="0" placeholder="0" class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">8. Trade-in (Qty)</label>
+                  <input type="number" id="inTradeinQty" min="0" placeholder="0" class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">9. CE TV (Qty)</label>
+                  <input type="number" id="inTvQty" min="0" placeholder="0" class="input-field font-bold" />
+                </div>
+              </div>
+            </div>
+
+            <!-- SUBMIT BUTTON -->
+            <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+              <button type="submit" id="btnSubmitSales" class="flex-1 bg-[#ff6900] hover:bg-[#e05d00] active:scale-[0.99] text-white font-black py-3.5 px-5 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>☁️ Kirim & Simpan ke Google Sheets</span>
+              </button>
+              <button type="button" onclick="clearSalesInputFields()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3.5 px-4 rounded-xl transition cursor-pointer">
+                Reset
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- PANEL KANAN: STATUS SETORAN TANGGAL INI -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="card-box p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-base font-black text-gray-900">Status Input Staff</h3>
+                <p id="inputStatusDateText" class="text-xs text-gray-500">Tanggal: -</p>
+              </div>
+              <span id="inputSubmittedBadge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900">
+                0 / 4 Staff
+              </span>
+            </div>
+
+            <div id="staffChecklistContainer" class="space-y-2.5">
+              <!-- Diisi via JavaScript -->
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-gray-100">
+              <button onclick="copyWhatsAppReport('daily')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-3 px-4 rounded-xl transition cursor-pointer">
+                📋 Copy Rekap Harian ke WhatsApp Grup
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-[#111827] text-white rounded-2xl p-5 text-xs space-y-2 shadow-md">
+            <div class="font-extrabold text-sm text-[#ff6900]">💡 Info Sinkronisasi Otomatis</div>
+            <p class="text-gray-300 leading-relaxed">
+              • Setiap kali Anda menekan <strong>Kirim & Simpan</strong>, data langsung dikirim ke sheet <code class="text-orange-300">Sales_Log</code> di Google Sheets.<br/>
+              • Jika koneksi internet/URL Apps Script belum aktif, laporan otomatis masuk <strong>Antrean Lokal</strong> dan akan tersinkronisasi saat tombol <strong>Sync Sekarang</strong> ditekan.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: SET TARGET BULANAN (SYNC KE TARGET_BULANAN)        -->
+    <!-- ========================================================= -->
+    <section id="tabTarget" class="hidden">
+      <div class="max-w-3xl mx-auto card-box p-5 sm:p-7">
+        <div class="border-b border-gray-100 pb-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#ff6900]">Store Monthly KPI Target</span>
+            <h2 class="text-lg sm:text-xl font-black text-gray-900">Set Target Bulanan Store (MTD)</h2>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Target yang disimpan di sini akan disinkronkan ke sheet <code class="font-bold text-gray-700">Target_Bulanan</code> di Google Sheets agar semua perangkat memakai acuan target yang sama.
+            </p>
+          </div>
+        </div>
+
+        <form id="monthlyTargetForm" onsubmit="submitTargetsToCloud(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- 1. DEVICE -->
+            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
+              <div class="text-xs font-black text-gray-800 mb-2">1. Target Device</div>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Target Device Qty (Unit)</label>
+                  <input type="number" id="tgtDevQty" min="0" required class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Target Device Value (Rp)</label>
+                  <input type="text" inputmode="numeric" id="tgtDevVal" required class="input-field font-bold" oninput="formatRupiahInput(this)" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. CE -->
+            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
+              <div class="text-xs font-black text-gray-800 mb-2">2. Target CE (Ecosystem)</div>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Target CE Qty (Unit)</label>
+                  <input type="number" id="tgtCeQty" min="0" required class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Target CE Value (Rp)</label>
+                  <input type="text" inputmode="numeric" id="tgtCeVal" required class="input-field font-bold" oninput="formatRupiahInput(this)" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. ACCESSORIES -->
+            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
+              <div class="text-xs font-black text-gray-800 mb-2">3. Target Accessories</div>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Target Accessories Qty (Unit)</label>
+                  <input type="number" id="tgtAccQty" min="0" required class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Target Accessories Value (Rp)</label>
+                  <input type="text" inputmode="numeric" id="tgtAccVal" required class="input-field font-bold" oninput="formatRupiahInput(this)" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 4 & 5. AR & SOB -->
+            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
+              <div class="text-xs font-black text-gray-800 mb-2">4 & 5. Target Rasio AR & SOB</div>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Target AR (%)</label>
+                  <input type="number" step="0.1" id="tgtAr" min="0" required class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Target SOB (%)</label>
+                  <input type="number" step="0.1" id="tgtSob" min="0" required class="input-field font-bold" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 6, 7, 8, 9. FOCUS QTY -->
+            <div class="sm:col-span-2 p-3.5 rounded-xl bg-gray-50 border border-gray-200">
+              <div class="text-xs font-black text-gray-800 mb-2.5">6 – 9. Target Focus Category (Unit)</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">6. Target CPS</label>
+                  <input type="number" id="tgtCpsQty" min="0" required class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">7. Target Big App</label>
+                  <input type="number" id="tgtBigQty" min="0" required class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">8. Target Trade-in</label>
+                  <input type="number" id="tgtTradeinQty" min="0" required class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-600 mb-1">9. Target CE (TV)</label>
+                  <input type="number" id="tgtTvQty" min="0" required class="input-field font-bold" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 flex justify-end">
+            <button type="submit" id="btnSaveTarget" class="w-full sm:w-auto bg-[#111827] hover:bg-gray-800 active:scale-[0.99] text-white font-black py-3.5 px-6 rounded-xl shadow-md transition cursor-pointer">
+              💾 Simpan Target & Sync ke Google Sheets
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL SETUP GOOGLE APPS SCRIPT (1-KLIK COPY & SHARE LINK) -->
+  <!-- ========================================================= -->
+  <div id="setupModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3.5 mb-4">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#ff6900]">Google Sheets Cloud Integration</span>
+          <h3 class="text-lg sm:text-xl font-black text-gray-900">Pengaturan & Script Google Sheets</h3>
+        </div>
+        <button onclick="closeSetupModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-5 text-xs sm:text-sm">
+
+        <!-- BAGIAN 1: INPUT WEB APP URL & TES KONEKSI -->
+        <div class="p-4 rounded-xl bg-orange-50/70 border border-orange-200 space-y-3">
+          <label class="block text-xs font-black text-gray-900 uppercase tracking-wide">
+            1. Tempel Google Apps Script Web App URL
+          </label>
+          <input type="url" id="inputApiUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="input-field font-mono text-xs" />
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveAndTestApiUrl()" id="btnTestConn" class="bg-[#ff6900] hover:bg-[#e05d00] text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+              ✅ Simpan & Tes Koneksi
+            </button>
+            <button type="button" onclick="disconnectApiUrl()" class="bg-white hover:bg-gray-100 border border-gray-300 text-gray-700 font-bold text-xs px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+              Putuskan Koneksi
+            </button>
+          </div>
+
+          <!-- AUTO-SHARE LINK UNTUK KE-4 STAFF -->
+          <div id="shareLinkBox" class="hidden pt-3 border-t border-orange-200/80 space-y-1.5">
+            <div class="text-xs font-extrabold text-emerald-800">
+              🔗 Link Otomatis Terhubung untuk 4 Staff (Epi, Erna, Hotib, Putanah):
+            </div>
+            <p class="text-[11px] text-gray-600">
+              Jika file HTML ini sudah di-hosting (misal di GitHub Pages / Netlify / Google Drive), bagikan link di bawah ke grup WA toko. Staff yang membuka link tersebut akan otomatis terhubung ke Google Sheets tanpa perlu input URL manual!
+            </p>
+            <div class="flex gap-2">
+              <input type="text" id="shareableUrlOutput" readonly class="input-field font-mono text-[11px] bg-white" />
+              <button type="button" onclick="copyShareableUrl()" class="shrink-0 bg-[#111827] hover:bg-gray-800 text-white text-xs font-bold px-3.5 rounded-xl cursor-pointer">
+                Copy Link
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN 2: PANDUAN 4 LANGKAH PEMASANGAN -->
+        <div class="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
+          <div class="text-xs font-black text-gray-900 uppercase tracking-wide">
+            2. Panduan Cepat Pemasangan (Hanya Sekali di Awal)
+          </div>
+          <ol class="list-decimal list-inside space-y-1.5 text-xs text-gray-700 leading-relaxed">
+            <li>Buka <strong>Google Sheets</strong> baru di browser Anda (beri nama misal: <em>Sales Report Xiaomi Store CCM</em>).</li>
+            <li>Klik menu <strong>Extensions (Ekstensi) &gt; Apps Script</strong>.</li>
+            <li>Hapus semua kode bawaan di editor, lalu <strong>Paste</strong> kode di bawah ini dan klik ikon <strong>Save (💾)</strong>.</li>
+            <li>Klik tombol biru <strong>Deploy &gt; New deployment</strong> &rarr; pilih tipe <strong>Web app</strong> &rarr; atur <em>Execute as</em>: <strong>Me</strong> dan <em>Who has access</em>: <strong>Anyone</strong> &rarr; klik <strong>Deploy</strong>, izinkan akses (*Authorize access*), lalu copy <strong>Web app URL</strong>-nya ke kotak nomor 1 di atas.</li>
+          </ol>
+        </div>
+
+        <!-- BAGIAN 3: KODE GOOGLE APPS SCRIPT (1-KLIK COPY) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-gray-900 uppercase tracking-wide">
+              3. Kode Google Apps Script (Otomatis Buat Sheet Sales_Log &amp; Target_Bulanan)
+            </span>
+            <button type="button" onclick="copyAppsScriptCode()" class="bg-[#111827] hover:bg-gray-800 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+              <span>📋 Copy Kode Apps Script</span>
+            </button>
+          </div>
+
+          <pre id="appsScriptCodeBlock" class="bg-gray-900 text-emerald-300 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto max-h-64 leading-relaxed select-all">// ============================================================================
+// GOOGLE APPS SCRIPT - XIAOMI STORE CILEGON CENTER MALL (UNIT N140)
+// Otomatis membuat sheet "Sales_Log" & "Target_Bulanan" + Anti-Duplikat
+// ============================================================================
+
+const SHEET_SALES = 'Sales_Log';
+const SHEET_TARGET = 'Target_Bulanan';
+
+function setupSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  let salesSheet = ss.getSheetByName(SHEET_SALES);
+  if (!salesSheet) {
+    salesSheet = ss.insertSheet(SHEET_SALES);
+    salesSheet.appendRow([
+      'ID_Unik', 'Tanggal', 'Staff',
+      'Device_Qty', 'Device_Val',
+      'CE_Qty', 'CE_Val',
+      'Acc_Qty', 'Acc_Val',
+      'AR_Pct', 'SOB_Pct',
+      'CPS_Qty', 'BigApp_Qty', 'Tradein_Qty', 'TV_Qty',
+      'Updated_At'
+    ]);
+    salesSheet.getRange(1, 1, 1, 16).setFontWeight('bold').setBackground('#111827').setFontColor('#ffffff');
+    salesSheet.setFrozenRows(1);
+  }
+
+  let targetSheet = ss.getSheetByName(SHEET_TARGET);
+  if (!targetSheet) {
+    targetSheet = ss.insertSheet(SHEET_TARGET);
+    targetSheet.appendRow(['Key', 'Value']);
+    targetSheet.getRange(1, 1, 1, 2).setFontWeight('bold').setBackground('#ff6900').setFontColor('#ffffff');
+    const defaults = [
+      ['devQty', 180], ['devVal', 550000000],
+      ['ceQty', 75], ['ceVal', 85000000],
+      ['accQty', 95], ['accVal', 45000000],
+      ['ar', 50], ['sob', 8.2],
+      ['cpsQty', 45], ['bigQty', 18],
+      ['tradeinQty', 25], ['tvQty', 22]
+    ];
+    targetSheet.getRange(2, 1, defaults.length, 2).setValues(defaults);
+  }
+  return { salesSheet, targetSheet };
+}
+
+function doGet(e) {
+  try {
+    const { salesSheet, targetSheet } = setupSheets();
+    const salesData = salesSheet.getDataRange().getValues();
+    const reports = [];
+
+    for (let i = 1; i < salesData.length; i++) {
+      const row = salesData[i];
+      if (!row[1] || !row[2]) continue;
+      let dateStr = row[1];
+      if (dateStr instanceof Date) {
+        dateStr = Utilities.formatDate(dateStr, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      } else {
+        dateStr = String(dateStr).slice(0, 10);
+      }
+      reports.push({
+        id: String(row[0]),
+        date: dateStr,
+        staff: String(row[2]),
+        devQty: Number(row[3]) || 0,
+        devVal: Number(row[4]) || 0,
+        ceQty: Number(row[5]) || 0,
+        ceVal: Number(row[6]) || 0,
+        accQty: Number(row[7]) || 0,
+        accVal: Number(row[8]) || 0,
+        cpsQty: Number(row[11]) || 0,
+        bigQty: Number(row[12]) || 0,
+        tradeinQty: Number(row[13]) || 0,
+        tvQty: Number(row[14]) || 0
+      });
+    }
+
+    const targetData = targetSheet.getDataRange().getValues();
+    const targets = {};
+    for (let j = 1; j < targetData.length; j++) {
+      if (targetData[j][0]) {
+        targets[String(targetData[j][0])] = Number(targetData[j][1]) || 0;
+      }
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'ok', reports, targets }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  try {
+    const { salesSheet, targetSheet } = setupSheets();
+    const payload = JSON.parse(e.postData.contents);
+
+    if (payload.action === 'upsertSales') {
+      const items = Array.isArray(payload.items) ? payload.items : [payload.item];
+      const existingValues = salesSheet.getDataRange().getValues();
+
+      items.forEach(item => {
+        const uniqueId = item.date + '_' + item.staff;
+        const arPct = item.devQty > 0 ? Number(((item.accQty / item.devQty) * 100).toFixed(2)) : 0;
+        const sobPct = item.devVal > 0 ? Number(((item.accVal / item.devVal) * 100).toFixed(2)) : 0;
+        const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+
+        const rowValues = [
+          uniqueId, item.date, item.staff,
+          Number(item.devQty) || 0, Number(item.devVal) || 0,
+          Number(item.ceQty) || 0, Number(item.ceVal) || 0,
+          Number(item.accQty) || 0, Number(item.accVal) || 0,
+          arPct, sobPct,
+          Number(item.cpsQty) || 0, Number(item.bigQty) || 0,
+          Number(item.tradeinQty) || 0, Number(item.tvQty) || 0,
+          nowStr
+        ];
+
+        let foundRowIndex = -1;
+        for (let i = 1; i < existingValues.length; i++) {
+          if (String(existingValues[i][0]) === uniqueId) {
+            foundRowIndex = i + 1;
+            break;
+          }
+        }
+
+        if (foundRowIndex > 0) {
+          salesSheet.getRange(foundRowIndex, 1, 1, rowValues.length).setValues([rowValues]);
+        } else {
+          salesSheet.appendRow(rowValues);
+          existingValues.push(rowValues);
+        }
+      });
+
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'ok', message: 'Sales saved' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (payload.action === 'saveTargets') {
+      const t = payload.targets || {};
+      const keys = Object.keys(t);
+      targetSheet.clearContents();
+      targetSheet.appendRow(['Key', 'Value']);
+      targetSheet.getRange(1, 1, 1, 2).setFontWeight('bold').setBackground('#ff6900').setFontColor('#ffffff');
+      if (keys.length > 0) {
+        const rows = keys.map(k => [k, Number(t[k]) || 0]);
+        targetSheet.getRange(2, 1, rows.length, 2).setValues(rows);
+      }
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'ok', message: 'Targets saved' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: 'Unknown action' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-[#111827] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-full shadow-2xl opacity-0 pointer-events-none transition-all duration-200 z-50 border border-white/10">
+    Notifikasi
+  </div>
+
+  <script>
+    // ============================================================================
+    // KONFIGURASI & STATE APLIKASI CLOUD
+    // ============================================================================
+    const STAFF_LIST = [
+      'Epi Septiyudin',
+      'Erna Setiawati',
+      'Muhamad Hotib',
+      'Putanah'
+    ];
+
+    const STORAGE_KEYS = {
+      API_URL: 'xiaomi_ccm_gas_url_v2',
+      REPORTS: 'xiaomi_ccm_cloud_reports_v2',
+      TARGETS: 'xiaomi_ccm_cloud_targets_v2',
+      QUEUE: 'xiaomi_ccm_offline_queue_v2',
+      LAST_SYNC: 'xiaomi_ccm_last_sync_v2'
+    };
+
+    const DEFAULT_TARGETS = {
+      devQty: 180,
+      devVal: 550000000,
+      ceQty: 75,
+      ceVal: 85000000,
+      accQty: 95,
+      accVal: 45000000,
+      ar: 50.0,
+      sob: 8.2,
+      cpsQty: 45,
+      bigQty: 18,
+      tradeinQty: 25,
+      tvQty: 22
+    };
+
+    let apiUrl = '';
+    let isConnected = false;
+    let reports = [];
+    let targets = { ...DEFAULT_TARGETS };
+    let offlineQueue = [];
+    let periodMode = 'mtd'; // 'daily' | 'mtd'
+    let selectedDate = getTodayISO();
+
+    // ============================================================================
+    // HELPER FORMATTING & UTILITY
+    // ============================================================================
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function formatShortRupiah(num) {
+      const n = Number(num) || 0;
+      const abs = Math.abs(n);
+      const sign = n < 0 ? '-' : '';
+      if (abs >= 1000000000) return sign + 'Rp ' + (abs / 1000000000).toFixed(2).replace('.', ',') + ' M';
+      if (abs >= 1000000) return sign + 'Rp ' + (abs / 1000000).toFixed(1).replace('.', ',') + ' Jt';
+      if (abs >= 1000) return sign + 'Rp ' + Math.round(abs / 1000) + ' Rb';
+      return sign + 'Rp ' + Math.round(abs);
+    }
+
+    function formatNumber(num) {
+      return Math.round(Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function formatRupiahInput(el) {
+      const raw = el.value.replace(/\D/g, '');
+      el.value = raw ? Number(raw).toLocaleString('id-ID') : '';
+    }
+
+    function parseRupiah(val) {
+      if (!val) return 0;
+      return Number(String(val).replace(/\D/g, '')) || 0;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    function copyTextSafe(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Berhasil disalin!');
+      } catch (err) {
+        showToast('Gagal menyalin teks.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ============================================================================
+    // INISIALISASI URL PARAMETER (?api=...) & LOCAL STORAGE
+    // ============================================================================
+    function loadLocalState() {
+      // 1. Cek URL parameter ?api=... (Auto-save untuk link yang dibagikan ke staff)
+      const params = new URLSearchParams(window.location.search);
+      const paramApi = params.get('api');
+      if (paramApi && paramApi.startsWith('https://script.google.com/')) {
+        apiUrl = paramApi.trim();
+        localStorage.setItem(STORAGE_KEYS.API_URL, apiUrl);
+      } else {
+        apiUrl = localStorage.getItem(STORAGE_KEYS.API_URL) || '';
+      }
+
+      try {
+        const savedReports = localStorage.getItem(STORAGE_KEYS.REPORTS);
+        if (savedReports) reports = JSON.parse(savedReports);
+
+        const savedTargets = localStorage.getItem(STORAGE_KEYS.TARGETS);
+        if (savedTargets) targets = { ...DEFAULT_TARGETS, ...JSON.parse(savedTargets) };
+
+        const savedQueue = localStorage.getItem(STORAGE_KEYS.QUEUE);
+        if (savedQueue) offlineQueue = JSON.parse(savedQueue);
+
+        const lastSync = localStorage.getItem(STORAGE_KEYS.LAST_SYNC);
+        if (lastSync) {
+          document.getElementById('lastSyncLabel').textContent = `Terakhir sync: ${lastSync}`;
+        }
+      } catch (e) {
+        console.error('Local cache read error:', e);
+      }
+
+      updateConnectionUI(false);
+      updateQueueBadge();
+    }
+
+    function persistLocalState() {
+      localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(reports));
+      localStorage.setItem(STORAGE_KEYS.TARGETS, JSON.stringify(targets));
+      localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(offlineQueue));
+      updateQueueBadge();
+    }
+
+    function updateConnectionUI(connected, customText) {
+      isConnected = connected;
+      const badge = document.getElementById('connBadge');
+      const dot = document.getElementById('connDot');
+      const text = document.getElementById('connText');
+
+      if (connected) {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = customText || 'Terhubung ke Google Sheets';
+      } else if (apiUrl) {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-red-500/20 text-red-200 border border-red-400/40';
+        dot.className = 'w-2 h-2 rounded-full bg-red-400';
+        text.textContent = customText || 'Mode Offline / Gagal Terkoneksi';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Mode Offline / Belum Terkoneksi';
+      }
+    }
+
+    function updateQueueBadge() {
+      const qBadge = document.getElementById('queueBadge');
+      const qCount = document.getElementById('queueCount');
+      if (offlineQueue.length > 0) {
+        qBadge.classList.remove('hidden');
+        qCount.textContent = offlineQueue.length;
+      } else {
+        qBadge.classList.add('hidden');
+      }
+    }
+
+    // ============================================================================
+    // KOMUNIKASI CLOUD DENGAN GOOGLE APPS SCRIPT (doGet & doPost)
+    // ============================================================================
+    async function syncAllWithCloud(notify = false) {
+      if (!apiUrl) {
+        updateConnectionUI(false);
+        if (notify) showToast('URL Google Apps Script belum dipasang. Buka Pengaturan.');
+        return false;
+      }
+
+      const syncIcon = document.getElementById('syncIcon');
+      syncIcon.classList.add('animate-spin-fast');
+
+      try {
+        // 1. Jika ada antrean offline, kirim dulu ke Google Sheets
+        if (offlineQueue.length > 0) {
+          const pushRes = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'upsertSales', items: offlineQueue })
+          });
+          const pushJson = await pushRes.json();
+          if (pushJson.status === 'ok') {
+            offlineQueue = [];
+            persistLocalState();
+          }
+        }
+
+        // 2. Tarik data terbaru dari Google Sheets (Sales_Log & Target_Bulanan)
+        const res = await fetch(`${apiUrl}?t=${Date.now()}`);
+        const data = await res.json();
+
+        if (data.status === 'ok') {
+          if (Array.isArray(data.reports)) {
+            reports = data.reports;
+          }
+          if (data.targets && Object.keys(data.targets).length > 0) {
+            targets = { ...DEFAULT_TARGETS, ...data.targets };
+          }
+          const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          localStorage.setItem(STORAGE_KEYS.LAST_SYNC, nowStr);
+          document.getElementById('lastSyncLabel').textContent = `Terakhir sync: ${nowStr}`;
+
+          persistLocalState();
+          updateConnectionUI(true, 'Terhubung ke Google Sheets');
+          refreshCurrentTabUI();
+          if (notify) showToast('Data berhasil disinkronkan dengan Google Sheets!');
+          return true;
+        } else {
+          throw new Error(data.message || 'Response error');
+        }
+      } catch (err) {
+        console.error('Sync failed:', err);
+        updateConnectionUI(false, 'Mode Offline / Gagal Sync');
+        if (notify) showToast('Gagal terhubung ke Google Sheets. Cek koneksi / URL.');
+        return false;
+      } finally {
+        syncIcon.classList.remove('animate-spin-fast');
+      }
+    }
+
+    // ============================================================================
+    // NAVIGASI TAB
+    // ============================================================================
+    function switchTab(tabName) {
+      const tabs = ['dashboard', 'input', 'target'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        const btn = document.getElementById(`navTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        if (t === tabName) {
+          sec.classList.remove('hidden');
+          btn.className = 'px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#111827] text-white shadow-sm transition flex items-center justify-center gap-2 cursor-pointer';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition flex items-center justify-center gap-2 cursor-pointer';
+        }
+      });
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'input') {
+        document.getElementById('inDate').value = selectedDate;
+        prefillFormFromExisting();
+      }
+      if (tabName === 'target') populateTargetForm();
+    }
+
+    function refreshCurrentTabUI() {
+      renderDashboard();
+      if (!document.getElementById('tabInput').classList.contains('hidden')) {
+        prefillFormFromExisting();
+      }
+      if (!document.getElementById('tabTarget').classList.contains('hidden')) {
+        populateTargetForm();
+      }
+    }
+
+    // ============================================================================
+    // LOGIKA PERHITUNGAN DAILY, MTD, RUN-RATE & GAP TARGET
+    // ============================================================================
+    function setPeriodMode(mode) {
+      periodMode = mode;
+      const btnDaily = document.getElementById('btnPeriodDaily');
+      const btnMTD = document.getElementById('btnPeriodMTD');
+
+      if (mode === 'mtd') {
+        btnMTD.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#ff6900] text-white shadow-xs transition cursor-pointer';
+        btnDaily.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-gray-600 hover:text-gray-900 transition cursor-pointer';
+      } else {
+        btnDaily.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#ff6900] text-white shadow-xs transition cursor-pointer';
+        btnMTD.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-gray-600 hover:text-gray-900 transition cursor-pointer';
+      }
+      renderDashboard();
+    }
+
+    function onFilterDateChange(val) {
+      if (!val) return;
+      selectedDate = val;
+      document.getElementById('inDate').value = val;
+      renderDashboard();
+    }
+
+    function getFilteredReports(mode, dateStr, staffFilter = 'ALL') {
+      let list = [];
+      if (mode === 'daily') {
+        list = reports.filter(r => r.date === dateStr);
+      } else {
+        const monthPrefix = dateStr.slice(0, 7); // YYYY-MM
+        list = reports.filter(r => r.date.startsWith(monthPrefix) && r.date <= dateStr);
+      }
+      if (staffFilter && staffFilter !== 'ALL') {
+        list = list.filter(r => r.staff === staffFilter);
+      }
+      return list;
+    }
+
+    function sumMetrics(rows) {
+      const m = {
+        devQty: 0, devVal: 0,
+        ceQty: 0, ceVal: 0,
+        accQty: 0, accVal: 0,
+        cpsQty: 0, bigQty: 0,
+        tradeinQty: 0, tvQty: 0
+      };
+      rows.forEach(r => {
+        m.devQty += Number(r.devQty) || 0;
+        m.devVal += Number(r.devVal) || 0;
+        m.ceQty += Number(r.ceQty) || 0;
+        m.ceVal += Number(r.ceVal) || 0;
+        m.accQty += Number(r.accQty) || 0;
+        m.accVal += Number(r.accVal) || 0;
+        m.cpsQty += Number(r.cpsQty) || 0;
+        m.bigQty += Number(r.bigQty) || 0;
+        m.tradeinQty += Number(r.tradeinQty) || 0;
+        m.tvQty += Number(r.tvQty) || 0;
+      });
+      m.ar = m.devQty > 0 ? (m.accQty / m.devQty) * 100 : 0;
+      m.sob = m.devVal > 0 ? (m.accVal / m.devVal) * 100 : 0;
+      return m;
+    }
+
+    function getRunRateMeta(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const totalDays = new Date(y, m, 0).getDate();
+      const elapsedDays = Math.max(1, d);
+      const factor = totalDays / elapsedDays;
+      return { totalDays, elapsedDays, factor };
+    }
+
+    // ============================================================================
+    // RENDER DASHBOARD UTAMA (9 KPI CARDS + SPOTLIGHT + TABEL)
+    // ============================================================================
+    function renderDashboard() {
+      const staffFilter = document.getElementById('filterStaff').value;
+      const meta = getRunRateMeta(selectedDate);
+
+      const mtdRows = getFilteredReports('mtd', selectedDate, staffFilter);
+      const dailyRows = getFilteredReports('daily', selectedDate, staffFilter);
+
+      const mtdSum = sumMetrics(mtdRows);
+      const dailySum = sumMetrics(dailyRows);
+      const activeSum = periodMode === 'mtd' ? mtdSum : dailySum;
+
+      // Update label periode
+      document.getElementById('runRateSummaryBadge').textContent =
+        `Hari ke-${meta.elapsedDays} dari ${meta.totalDays} hari · Run-Rate: ${meta.factor.toFixed(2)}x`;
+      document.getElementById('kpiSectionTitle').textContent = periodMode === 'mtd'
+        ? `Ringkasan 9 Metrik Utama (MTD s/d ${selectedDate})`
+        : `Ringkasan 9 Metrik Utama (Hari Ini: ${selectedDate})`;
+      document.getElementById('spotlightPeriodText').textContent = periodMode === 'mtd' ? 'MTD' : 'Hari Ini';
+      document.getElementById('tablePeriodText').textContent = periodMode === 'mtd' ? 'MTD' : 'Hari Ini';
+
+      // Target pembagi jika filter per individu (opsional tetap acuan store atau proporsional 1/4)
+      const targetDivisor = staffFilter === 'ALL' ? 1 : 4;
+
+      const kpiDefinitions = [
+        {
+          title: '1. DEVICE',
+          tag: 'CORE',
+          tagStyle: 'bg-orange-100 text-orange-800',
+          mainText: formatShortRupiah(activeSum.devVal),
+          subText: `${formatNumber(activeSum.devQty)} Unit`,
+          mtdActual: mtdSum.devVal,
+          target: targets.devVal / targetDivisor,
+          estEndMonth: mtdSum.devVal * meta.factor,
+          type: 'currency',
+          targetCaption: `Target: ${formatNumber(Math.round(targets.devQty / targetDivisor))}u / ${formatShortRupiah(targets.devVal / targetDivisor)}`
+        },
+        {
+          title: '2. CE (ECOSYSTEM)',
+          tag: 'AIoT',
+          tagStyle: 'bg-emerald-100 text-emerald-800',
+          mainText: formatShortRupiah(activeSum.ceVal),
+          subText: `${formatNumber(activeSum.ceQty)} Unit`,
+          mtdActual: mtdSum.ceVal,
+          target: targets.ceVal / targetDivisor,
+          estEndMonth: mtdSum.ceVal * meta.factor,
+          type: 'currency',
+          targetCaption: `Target: ${formatNumber(Math.round(targets.ceQty / targetDivisor))}u / ${formatShortRupiah(targets.ceVal / targetDivisor)}`
+        },
+        {
+          title: '3. ACCESSORIES (ACC)',
+          tag: 'ATTACH',
+          tagStyle: 'bg-sky-100 text-sky-800',
+          mainText: formatShortRupiah(activeSum.accVal),
+          subText: `${formatNumber(activeSum.accQty)} Unit`,
+          mtdActual: mtdSum.accVal,
+          target: targets.accVal / targetDivisor,
+          estEndMonth: mtdSum.accVal * meta.factor,
+          type: 'currency',
+          targetCaption: `Target: ${formatNumber(Math.round(targets.accQty / targetDivisor))}u / ${formatShortRupiah(targets.accVal / targetDivisor)}`
+        },
+        {
+          title: '4. AR % (ATTACH RATE)',
+          tag: 'ACC QTY ÷ DEV QTY',
+          tagStyle: 'bg-amber-100 text-amber-900',
+          mainText: `${activeSum.ar.toFixed(1)}%`,
+          subText: `${formatNumber(activeSum.accQty)} Acc / ${formatNumber(activeSum.devQty)} Dev`,
+          mtdActual: mtdSum.ar,
+          target: targets.ar,
+          estEndMonth: mtdSum.ar,
+          type: 'percent',
+          targetCaption: `Target AR: ${targets.ar.toFixed(1)}%`
+        },
+        {
+          title: '5. SOB % (SHARE OF BUS.)',
+          tag: 'ACC VAL ÷ DEV VAL',
+          tagStyle: 'bg-indigo-100 text-indigo-900',
+          mainText: `${activeSum.sob.toFixed(1)}%`,
+          subText: `${formatShortRupiah(activeSum.accVal)} / ${formatShortRupiah(activeSum.devVal)}`,
+          mtdActual: mtdSum.sob,
+          target: targets.sob,
+          estEndMonth: mtdSum.sob,
+          type: 'percent',
+          targetCaption: `Target SOB: ${targets.sob.toFixed(1)}%`
+        },
+        {
+          title: '6. CPS',
+          tag: 'SERVICE',
+          tagStyle: 'bg-purple-100 text-purple-900',
+          mainText: `${formatNumber(activeSum.cpsQty)} Unit`,
+          subText: `MTD: ${formatNumber(mtdSum.cpsQty)} Unit`,
+          mtdActual: mtdSum.cpsQty,
+          target: targets.cpsQty / targetDivisor,
+          estEndMonth: mtdSum.cpsQty * meta.factor,
+          type: 'unit',
+          targetCaption: `Target Bulanan: ${formatNumber(Math.round(targets.cpsQty / targetDivisor))} Unit`
+        },
+        {
+          title: '7. BIG APPLIANCE',
+          tag: 'HOME',
+          tagStyle: 'bg-teal-100 text-teal-900',
+          mainText: `${formatNumber(activeSum.bigQty)} Unit`,
+          subText: `MTD: ${formatNumber(mtdSum.bigQty)} Unit`,
+          mtdActual: mtdSum.bigQty,
+          target: targets.bigQty / targetDivisor,
+          estEndMonth: mtdSum.bigQty * meta.factor,
+          type: 'unit',
+          targetCaption: `Target Bulanan: ${formatNumber(Math.round(targets.bigQty / targetDivisor))} Unit`
+        },
+        {
+          title: '8. TRADE-IN',
+          tag: 'UPGRADE',
+          tagStyle: 'bg-lime-100 text-lime-900',
+          mainText: `${formatNumber(activeSum.tradeinQty)} Unit`,
+          subText: `MTD: ${formatNumber(mtdSum.tradeinQty)} Unit`,
+          mtdActual: mtdSum.tradeinQty,
+          target: targets.tradeinQty / targetDivisor,
+          estEndMonth: mtdSum.tradeinQty * meta.factor,
+          type: 'unit',
+          targetCaption: `Target Bulanan: ${formatNumber(Math.round(targets.tradeinQty / targetDivisor))} Unit`
+        },
+        {
+          title: '9. CE (TV)',
+          tag: 'SMART TV',
+          tagStyle: 'bg-rose-100 text-rose-900',
+          mainText: `${formatNumber(activeSum.tvQty)} Unit`,
+          subText: `MTD: ${formatNumber(mtdSum.tvQty)} Unit`,
+          mtdActual: mtdSum.tvQty,
+          target: targets.tvQty / targetDivisor,
+          estEndMonth: mtdSum.tvQty * meta.factor,
+          type: 'unit',
+          targetCaption: `Target Bulanan: ${formatNumber(Math.round(targets.tvQty / targetDivisor))} Unit`
+        }
+      ];
+
+      document.getElementById('kpiCardsGrid').innerHTML = kpiDefinitions.map(k => {
+        const achPct = k.target > 0 ? (k.mtdActual / k.target) * 100 : 0;
+        const barPct = Math.min(100, Math.max(0, achPct));
+        const gap = k.target - k.mtdActual;
+        const isHit = gap <= 0;
+
+        let estLabel = '';
+        let gapLabel = '';
+        if (k.type === 'currency') {
+          estLabel = formatShortRupiah(k.estEndMonth);
+          gapLabel = isHit ? `Surplus +${formatShortRupiah(Math.abs(gap))}` : `Kurang ${formatShortRupiah(gap)}`;
+        } else if (k.type === 'percent') {
+          estLabel = `${k.estEndMonth.toFixed(1)}%`;
+          gapLabel = isHit ? `Surplus +${Math.abs(gap).toFixed(1)}%` : `Kurang ${gap.toFixed(1)}%`;
+        } else {
+          estLabel = `${Math.round(k.estEndMonth)} Unit`;
+          gapLabel = isHit ? `Surplus +${Math.round(Math.abs(gap))} Unit` : `Kurang ${Math.round(gap)} Unit`;
+        }
+
+        return `
+          <div class="card-box p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-black text-gray-700 tracking-wide">${k.title}</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${k.tagStyle}">${k.tag}</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="text-xl sm:text-2xl font-black text-gray-900">${k.mainText}</div>
+                <div class="text-xs font-bold text-gray-500">${k.subText}</div>
+              </div>
+              <div class="text-[11px] text-gray-400 mt-0.5">${k.targetCaption}</div>
+            </div>
+
+            <div class="mt-3 pt-3 border-t border-gray-100 space-y-2">
+              <div>
+                <div class="flex justify-between text-[11px] font-bold mb-1">
+                  <span class="text-gray-500">Achv. MTD</span>
+                  <span class="${achPct >= 100 ? 'text-emerald-700' : 'text-gray-900'}">${achPct.toFixed(1)}%</span>
+                </div>
+                <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full ${achPct >= 100 ? 'bg-emerald-600' : 'bg-[#ff6900]'}" style="width: ${barPct}%"></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                <div class="bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-1.5">
+                  <div class="text-gray-500 font-semibold">Est. Akhir Bln</div>
+                  <div class="font-black text-gray-900 truncate">${estLabel}</div>
+                </div>
+                <div class="${isHit ? 'bg-emerald-50 text-emerald-800 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'} border rounded-lg px-2.5 py-1.5">
+                  <div class="opacity-80 font-semibold">Gap Target</div>
+                  <div class="font-black truncate">${gapLabel}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Hitung per staff (selalu seluruh 4 staff untuk Spotlight & Tabel Rekap)
+      const periodAllStaffRows = getFilteredReports(periodMode, selectedDate, 'ALL');
+      const staffStats = STAFF_LIST.map(name => {
+        const sRows = periodAllStaffRows.filter(r => r.staff === name);
+        return { name, ...sumMetrics(sRows) };
+      });
+
+      renderSpotlightCards(staffStats);
+      renderStaffSummaryTable(staffStats, sumMetrics(periodAllStaffRows));
+    }
+
+    // ============================================================================
+    // RENDER SPOTLIGHT: TOP VS MOST UNDER DI 12 INDIKATOR KATEGORI
+    // ============================================================================
+    function renderSpotlightCards(staffStats) {
+      const indicators = [
+        { label: 'Device Value', key: 'devVal', fmt: s => formatShortRupiah(s.devVal) },
+        { label: 'Device Qty', key: 'devQty', fmt: s => `${s.devQty} Unit` },
+        { label: 'CE Value', key: 'ceVal', fmt: s => formatShortRupiah(s.ceVal) },
+        { label: 'CE Qty', key: 'ceQty', fmt: s => `${s.ceQty} Unit` },
+        { label: 'Accessories Value', key: 'accVal', fmt: s => formatShortRupiah(s.accVal) },
+        { label: 'Accessories Qty', key: 'accQty', fmt: s => `${s.accQty} Unit` },
+        { label: 'AR %', key: 'ar', fmt: s => `${s.ar.toFixed(1)}%` },
+        { label: 'SOB %', key: 'sob', fmt: s => `${s.sob.toFixed(1)}%` },
+        { label: 'CPS', key: 'cpsQty', fmt: s => `${s.cpsQty} Unit` },
+        { label: 'Big Appliance', key: 'bigQty', fmt: s => `${s.bigQty} Unit` },
+        { label: 'Trade-in', key: 'tradeinQty', fmt: s => `${s.tradeinQty} Unit` },
+        { label: 'CE (TV)', key: 'tvQty', fmt: s => `${s.tvQty} Unit` }
+      ];
+
+      document.getElementById('spotlightGrid').innerHTML = indicators.map(ind => {
+        const sorted = [...staffStats].sort((a, b) => b[ind.key] - a[ind.key]);
+        const top = sorted[0];
+        const under = sorted[sorted.length - 1];
+
+        return `
+          <div class="border border-gray-200 rounded-xl p-3 bg-gray-50/70 flex flex-col justify-between">
+            <div class="text-xs font-black text-gray-800 uppercase tracking-wide mb-2">
+              ${ind.label}
+            </div>
+            <div class="space-y-1.5">
+              <!-- TOP -->
+              <div class="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-black uppercase shrink-0">TOP</span>
+                  <span class="text-xs font-extrabold text-gray-900 truncate">${top.name}</span>
+                </div>
+                <span class="text-xs font-black text-emerald-800 shrink-0">${ind.fmt(top)}</span>
+              </div>
+              <!-- UNDER -->
+              <div class="flex items-center justify-between gap-2 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase shrink-0">UNDER</span>
+                  <span class="text-xs font-extrabold text-gray-900 truncate">${under.name}</span>
+                </div>
+                <span class="text-xs font-black text-red-700 shrink-0">${ind.fmt(under)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ============================================================================
+    // RENDER TABEL REKAPITULASI PER STAFF
+    // ============================================================================
+    function renderStaffSummaryTable(staffStats, storeTotal) {
+      const ranked = [...staffStats].sort((a, b) => b.devVal - a.devVal);
+
+      document.getElementById('staffSummaryBody').innerHTML = ranked.map((s, i) => {
+        const crown = i === 0 && s.devVal > 0
+          ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-orange-100 text-[#ff6900] text-[10px] font-black">#1</span>'
+          : '';
+        return `
+          <tr class="hover:bg-gray-50 transition">
+            <td class="py-3 px-3.5 font-extrabold text-gray-900 sticky left-0 bg-white z-10 border-r border-gray-100">
+              ${s.name}${crown}
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-extrabold text-gray-900">${formatShortRupiah(s.devVal)}</div>
+              <div class="text-[11px] text-gray-500">${s.devQty} unit</div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-bold text-gray-800">${formatShortRupiah(s.ceVal)}</div>
+              <div class="text-[11px] text-gray-500">${s.ceQty} unit</div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-bold text-gray-800">${formatShortRupiah(s.accVal)}</div>
+              <div class="text-[11px] text-gray-500">${s.accQty} unit</div>
+            </td>
+            <td class="py-3 px-3 text-center font-black ${s.ar >= targets.ar ? 'text-emerald-700 bg-emerald-50/60' : 'text-amber-700 bg-amber-50/40'}">
+              ${s.ar.toFixed(1)}%
+            </td>
+            <td class="py-3 px-3 text-center font-black ${s.sob >= targets.sob ? 'text-emerald-700 bg-emerald-50/60' : 'text-sky-700 bg-sky-50/40'}">
+              ${s.sob.toFixed(1)}%
+            </td>
+            <td class="py-3 px-3 text-right font-bold text-gray-800">${s.cpsQty} u</td>
+            <td class="py-3 px-3 text-right font-bold text-gray-800">${s.bigQty} u</td>
+            <td class="py-3 px-3 text-right font-bold text-gray-800">${s.tradeinQty} u</td>
+            <td class="py-3 px-3 text-right font-bold text-gray-800">${s.tvQty} u</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('staffSummaryFoot').innerHTML = `
+        <tr>
+          <td class="py-3 px-3.5 text-gray-900 sticky left-0 bg-gray-100 z-10">TOTAL STORE</td>
+          <td class="py-3 px-3 text-right">
+            <div>${formatShortRupiah(storeTotal.devVal)}</div>
+            <div class="text-[11px] font-semibold text-gray-500">${storeTotal.devQty} unit</div>
+          </td>
+          <td class="py-3 px-3 text-right">
+            <div>${formatShortRupiah(storeTotal.ceVal)}</div>
+            <div class="text-[11px] font-semibold text-gray-500">${storeTotal.ceQty} unit</div>
+          </td>
+          <td class="py-3 px-3 text-right">
+            <div>${formatShortRupiah(storeTotal.accVal)}</div>
+            <div class="text-[11px] font-semibold text-gray-500">${storeTotal.accQty} unit</div>
+          </td>
+          <td class="py-3 px-3 text-center text-[#ff6900]">${storeTotal.ar.toFixed(1)}%</td>
+          <td class="py-3 px-3 text-center text-[#ff6900]">${storeTotal.sob.toFixed(1)}%</td>
+          <td class="py-3 px-3 text-right">${storeTotal.cpsQty} u</td>
+          <td class="py-3 px-3 text-right">${storeTotal.bigQty} u</td>
+          <td class="py-3 px-3 text-right">${storeTotal.tradeinQty} u</td>
+          <td class="py-3 px-3 text-right">${storeTotal.tvQty} u</td>
+        </tr>
+      `;
+    }
+
+    // ============================================================================
+    // TAB 2: INPUT REPORT STAFF & SYNC KE GOOGLE SHEETS
+    // ============================================================================
+    function calculateLiveRatios() {
+      const devQty = Number(document.getElementById('inDevQty').value) || 0;
+      const devVal = parseRupiah(document.getElementById('inDevVal').value);
+      const accQty = Number(document.getElementById('inAccQty').value) || 0;
+      const accVal = parseRupiah(document.getElementById('inAccVal').value);
+
+      const ar = devQty > 0 ? (accQty / devQty) * 100 : 0;
+      const sob = devVal > 0 ? (accVal / devVal) * 100 : 0;
+
+      document.getElementById('livePreviewAR').textContent = `${ar.toFixed(1)}%`;
+      document.getElementById('livePreviewSOB').textContent = `${sob.toFixed(1)}%`;
+    }
+
+    function prefillFormFromExisting() {
+      const staff = document.getElementById('inStaff').value;
+      const date = document.getElementById('inDate').value || selectedDate;
+      const existing = reports.find(r => r.date === date && r.staff === staff);
+      const banner = document.getElementById('existingRowBanner');
+
+      if (existing) {
+        banner.classList.remove('hidden');
+        document.getElementById('inDevQty').value = existing.devQty || '';
+        document.getElementById('inDevVal').value = existing.devVal ? existing.devVal.toLocaleString('id-ID') : '';
+        document.getElementById('inCeQty').value = existing.ceQty || '';
+        document.getElementById('inCeVal').value = existing.ceVal ? existing.ceVal.toLocaleString('id-ID') : '';
+        document.getElementById('inAccQty').value = existing.accQty || '';
+        document.getElementById('inAccVal').value = existing.accVal ? existing.accVal.toLocaleString('id-ID') : '';
+        document.getElementById('inCpsQty').value = existing.cpsQty || '';
+        document.getElementById('inBigQty').value = existing.bigQty || '';
+        document.getElementById('inTradeinQty').value = existing.tradeinQty || '';
+        document.getElementById('inTvQty').value = existing.tvQty || '';
+      } else {
+        banner.classList.add('hidden');
+        clearSalesInputFields();
+      }
+      calculateLiveRatios();
+      renderStaffInputChecklist(date);
+    }
+
+    function clearSalesInputFields() {
+      ['inDevQty', 'inDevVal', 'inCeQty', 'inCeVal', 'inAccQty', 'inAccVal', 'inCpsQty', 'inBigQty', 'inTradeinQty', 'inTvQty'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      calculateLiveRatios();
+    }
+
+    function renderStaffInputChecklist(dateStr) {
+      document.getElementById('inputStatusDateText').textContent = `Tanggal Laporan: ${dateStr}`;
+      const dayItems = reports.filter(r => r.date === dateStr);
+      document.getElementById('inputSubmittedBadge').textContent = `${dayItems.length} / ${STAFF_LIST.length} Staff`;
+
+      document.getElementById('staffChecklistContainer').innerHTML = STAFF_LIST.map(name => {
+        const found = dayItems.find(r => r.staff === name);
+        if (!found) {
+          return `
+            <div class="p-3 rounded-xl border border-dashed border-gray-300 bg-gray-50 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-extrabold text-gray-800">${name}</div>
+                <div class="text-[11px] font-semibold text-red-500">Belum setor laporan</div>
+              </div>
+              <button type="button" onclick="quickSelectStaff('${name}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 cursor-pointer">
+                Isi Data
+              </button>
+            </div>
+          `;
+        }
+        const ar = found.devQty > 0 ? ((found.accQty / found.devQty) * 100).toFixed(1) : '0.0';
+        const sob = found.devVal > 0 ? ((found.accVal / found.devVal) * 100).toFixed(1) : '0.0';
+        return `
+          <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/60">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-gray-900">✅ ${name}</span>
+              <button type="button" onclick="quickSelectStaff('${name}')" class="text-[11px] font-bold px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 cursor-pointer">
+                Edit
+              </button>
+            </div>
+            <div class="mt-1.5 grid grid-cols-3 gap-1 text-[11px] text-gray-600">
+              <div>Dev: <strong>${found.devQty}u</strong> (${formatShortRupiah(found.devVal)})</div>
+              <div>Acc: <strong>${found.accQty}u</strong> (AR ${ar}%)</div>
+              <div>CE: <strong>${found.ceQty}u</strong> (SOB ${sob}%)</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickSelectStaff(name) {
+      document.getElementById('inStaff').value = name;
+      prefillFormFromExisting();
+      document.getElementById('salesInputForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function submitSalesToCloud(e) {
+      e.preventDefault();
+      const staff = document.getElementById('inStaff').value;
+      const date = document.getElementById('inDate').value;
+      if (!staff || !date) {
+        showToast('Pilih nama staff dan tanggal terlebih dahulu.');
+        return;
+      }
+
+      const item = {
+        id: `${date}_${staff}`,
+        date,
+        staff,
+        devQty: Number(document.getElementById('inDevQty').value) || 0,
+        devVal: parseRupiah(document.getElementById('inDevVal').value),
+        ceQty: Number(document.getElementById('inCeQty').value) || 0,
+        ceVal: parseRupiah(document.getElementById('inCeVal').value),
+        accQty: Number(document.getElementById('inAccQty').value) || 0,
+        accVal: parseRupiah(document.getElementById('inAccVal').value),
+        cpsQty: Number(document.getElementById('inCpsQty').value) || 0,
+        bigQty: Number(document.getElementById('inBigQty').value) || 0,
+        tradeinQty: Number(document.getElementById('inTradeinQty').value) || 0,
+        tvQty: Number(document.getElementById('inTvQty').value) || 0
+      };
+
+      // Update state lokal segera agar responsif
+      const idx = reports.findIndex(r => r.date === date && r.staff === staff);
+      if (idx >= 0) reports[idx] = item;
+      else reports.push(item);
+
+      selectedDate = date;
+      document.getElementById('filterDate').value = date;
+      persistLocalState();
+      renderStaffInputChecklist(date);
+      renderDashboard();
+
+      const btn = document.getElementById('btnSubmitSales');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ Menyimpan ke Google Sheets...</span>';
+
+      if (!apiUrl) {
+        // Simpan ke antrean lokal jika URL belum dipasang
+        const qIdx = offlineQueue.findIndex(q => q.id === item.id);
+        if (qIdx >= 0) offlineQueue[qIdx] = item;
+        else offlineQueue.push(item);
+        persistLocalState();
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        showToast(`Tersimpan di Antrean Lokal (${staff}). Pasang URL Google Sheets untuk sync cloud.`);
+        return;
+      }
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'upsertSales', item })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          // Hapus dari antrean jika sebelumnya ada
+          offlineQueue = offlineQueue.filter(q => q.id !== item.id);
+          persistLocalState();
+          updateConnectionUI(true, 'Terhubung ke Google Sheets');
+          showToast(`✅ Laporan ${staff} (${date}) berhasil tersimpan di Google Sheets!`);
+          await syncAllWithCloud(false);
+        } else {
+          throw new Error(data.message || 'Gagal simpan');
+        }
+      } catch (err) {
+        console.error(err);
+        const qIdx = offlineQueue.findIndex(q => q.id === item.id);
+        if (qIdx >= 0) offlineQueue[qIdx] = item;
+        else offlineQueue.push(item);
+        persistLocalState();
+        updateConnectionUI(false, 'Mode Offline (Tersimpan di Antrean)');
+        showToast('⚠️ Koneksi terganggu. Data aman di Antrean Lokal & siap di-sync.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    // ============================================================================
+    // TAB 3: SET TARGET BULANAN (SYNC KE TARGET_BULANAN)
+    // ============================================================================
+    function populateTargetForm() {
+      document.getElementById('tgtDevQty').value = targets.devQty;
+      document.getElementById('tgtDevVal').value = Number(targets.devVal).toLocaleString('id-ID');
+      document.getElementById('tgtCeQty').value = targets.ceQty;
+      document.getElementById('tgtCeVal').value = Number(targets.ceVal).toLocaleString('id-ID');
+      document.getElementById('tgtAccQty').value = targets.accQty;
+      document.getElementById('tgtAccVal').value = Number(targets.accVal).toLocaleString('id-ID');
+      document.getElementById('tgtAr').value = targets.ar;
+      document.getElementById('tgtSob').value = targets.sob;
+      document.getElementById('tgtCpsQty').value = targets.cpsQty;
+      document.getElementById('tgtBigQty').value = targets.bigQty;
+      document.getElementById('tgtTradeinQty').value = targets.tradeinQty;
+      document.getElementById('tgtTvQty').value = targets.tvQty;
+    }
+
+    async function submitTargetsToCloud(e) {
+      e.preventDefault();
+      targets = {
+        devQty: Number(document.getElementById('tgtDevQty').value) || 0,
+        devVal: parseRupiah(document.getElementById('tgtDevVal').value),
+        ceQty: Number(document.getElementById('tgtCeQty').value) || 0,
+        ceVal: parseRupiah(document.getElementById('tgtCeVal').value),
+        accQty: Number(document.getElementById('tgtAccQty').value) || 0,
+        accVal: parseRupiah(document.getElementById('tgtAccVal').value),
+        ar: Number(document.getElementById('tgtAr').value) || 0,
+        sob: Number(document.getElementById('tgtSob').value) || 0,
+        cpsQty: Number(document.getElementById('tgtCpsQty').value) || 0,
+        bigQty: Number(document.getElementById('tgtBigQty').value) || 0,
+        tradeinQty: Number(document.getElementById('tgtTradeinQty').value) || 0,
+        tvQty: Number(document.getElementById('tgtTvQty').value) || 0
+      };
+
+      persistLocalState();
+      renderDashboard();
+
+      const btn = document.getElementById('btnSaveTarget');
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Menyimpan Target ke Google Sheets...';
+
+      if (!apiUrl) {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        showToast('Target tersimpan secara lokal (Hubungkan Google Sheets untuk sync cloud).');
+        return;
+      }
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveTargets', targets })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          updateConnectionUI(true, 'Terhubung ke Google Sheets');
+          showToast('✅ Target Bulanan berhasil disimpan ke sheet Target_Bulanan!');
+        } else {
+          throw new Error(data.message);
+        }
+      } catch (err) {
+        showToast('⚠️ Target tersimpan lokal, namun gagal sync ke Google Sheets.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+
+    // ============================================================================
+    // MODAL SETUP GOOGLE SHEETS & SHARE LINK
+    // ============================================================================
+    function openSetupModal() {
+      document.getElementById('inputApiUrl').value = apiUrl;
+      updateShareableLinkUI();
+      const modal = document.getElementById('setupModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSetupModal() {
+      const modal = document.getElementById('setupModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateShareableLinkUI() {
+      const box = document.getElementById('shareLinkBox');
+      const out = document.getElementById('shareableUrlOutput');
+      if (apiUrl) {
+        const baseUrl = window.location.href.split('?')[0];
+        out.value = `${baseUrl}?api=${encodeURIComponent(apiUrl)}`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    async function saveAndTestApiUrl() {
+      const val = document.getElementById('inputApiUrl').value.trim();
+      if (!val || !val.startsWith('https://script.google.com/')) {
+        showToast('Masukkan Web App URL Google Apps Script yang valid (https://script.google.com/...).');
+        return;
+      }
+      apiUrl = val;
+      localStorage.setItem(STORAGE_KEYS.API_URL, apiUrl);
+
+      // Update URL parameter di browser tanpa reload
+      const newUrl = `${window.location.pathname}?api=${encodeURIComponent(apiUrl)}`;
+      window.history.replaceState({}, '', newUrl);
+      updateShareableLinkUI();
+
+      const btn = document.getElementById('btnTestConn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Menguji Koneksi...';
+
+      const ok = await syncAllWithCloud(true);
+      btn.disabled = false;
+      btn.textContent = '✅ Simpan & Tes Koneksi';
+      if (ok) closeSetupModal();
+    }
+
+    function disconnectApiUrl() {
+      apiUrl = '';
+      localStorage.removeItem(STORAGE_KEYS.API_URL);
+      window.history.replaceState({}, '', window.location.pathname);
+      document.getElementById('inputApiUrl').value = '';
+      updateShareableLinkUI();
+      updateConnectionUI(false);
+      showToast('Koneksi Google Sheets diputuskan.');
+    }
+
+    function copyAppsScriptCode() {
+      const code = document.getElementById('appsScriptCodeBlock').textContent;
+      copyTextSafe(code, 'Kode Google Apps Script disalin! Paste ke editor Apps Script.');
+    }
+
+    function copyShareableUrl() {
+      const link = document.getElementById('shareableUrlOutput').value;
+      copyTextSafe(link, 'Link Auto-Connect disalin! Siap dibagikan ke 4 staff.');
+    }
+
+    // ============================================================================
+    // EXPORT WHATSAPP & CSV
+    // ============================================================================
+    function copyWhatsAppReport(forceMode) {
+      const mode = forceMode || periodMode;
+      const list = getFilteredReports(mode, selectedDate, 'ALL');
+      const tot = sumMetrics(list);
+      const meta = getRunRateMeta(selectedDate);
+
+      const header = mode === 'daily'
+        ? `*DAILY SALES REPORT — XIAOMI STORE CILEGON CENTER MALL (N140)*\nTanggal: ${selectedDate}`
+        : `*MTD SALES & RUN-RATE REPORT — XIAOMI STORE CILEGON CENTER MALL (N140)*\nPeriode: 1 s/d ${selectedDate} (Hari ke-${meta.elapsedDays}/${meta.totalDays})`;
+
+      const staffLines = STAFF_LIST.map(name => {
+        const s = sumMetrics(list.filter(r => r.staff === name));
+        return `• *${name}*: Dev ${s.devQty}u (${formatShortRupiah(s.devVal)}) | CE ${s.ceQty}u | Acc ${s.accQty}u | AR ${s.ar.toFixed(1)}% | SOB ${s.sob.toFixed(1)}%`;
+      }).join('\n');
+
+      let msg = `${header}\n\n` +
+        `*STORE ACHIEVEMENT:*\n` +
+        `1. Device: ${tot.devQty} Unit (${formatRupiah(tot.devVal)})\n` +
+        `2. CE: ${tot.ceQty} Unit (${formatRupiah(tot.ceVal)})\n` +
+        `3. Accessories: ${tot.accQty} Unit (${formatRupiah(tot.accVal)})\n` +
+        `4. AR: ${tot.ar.toFixed(1)}% (Target ${targets.ar}%)\n` +
+        `5. SOB: ${tot.sob.toFixed(1)}% (Target ${targets.sob}%)\n` +
+        `6. CPS: ${tot.cpsQty} Unit\n` +
+        `7. Big Appliance: ${tot.bigQty} Unit\n` +
+        `8. Trade-in: ${tot.tradeinQty} Unit\n` +
+        `9. CE (TV): ${tot.tvQty} Unit\n\n` +
+        `*PERFORMA STAFF:*\n${staffLines}`;
+
+      if (mode === 'mtd') {
+        const estDev = tot.devVal * meta.factor;
+        const gapDev = targets.devVal - tot.devVal;
+        msg += `\n\n*ESTIMASI AKHIR BULAN & GAP:*\n` +
+          `• Est. Device Value: ${formatShortRupiah(estDev)} (Target ${formatShortRupiah(targets.devVal)})\n` +
+          `• Gap Target Device: ${gapDev > 0 ? 'Kurang ' + formatShortRupiah(gapDev) : 'Surplus +' + formatShortRupiah(Math.abs(gapDev))}`;
+      }
+
+      copyTextSafe(msg, `Laporan ${mode.toUpperCase()} disalin! Siap paste ke WhatsApp.`);
+    }
+
+    function exportCSV() {
+      const list = getFilteredReports(periodMode, selectedDate, 'ALL');
+      const headers = ['Tanggal', 'Staff', 'Device_Qty', 'Device_Val', 'CE_Qty', 'CE_Val', 'Acc_Qty', 'Acc_Val', 'AR_Pct', 'SOB_Pct', 'CPS_Qty', 'BigApp_Qty', 'Tradein_Qty', 'TV_Qty'];
+      const rows = list.map(r => {
+        const ar = r.devQty > 0 ? ((r.accQty / r.devQty) * 100).toFixed(2) : '0.00';
+        const sob = r.devVal > 0 ? ((r.accVal / r.devVal) * 100).toFixed(2) : '0.00';
+        return [
+          r.date, `"${r.staff}"`, r.devQty, r.devVal, r.ceQty, r.ceVal,
+          r.accQty, r.accVal, ar, sob, r.cpsQty, r.bigQty, r.tradeinQty, r.tvQty
+        ].join(',');
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', `Xiaomi_CCM_Cloud_${periodMode.toUpperCase()}_${selectedDate}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('File CSV berhasil diunduh!');
+    }
+
+    // ============================================================================
+    // BOOTSTRAP APLIKASI SAAT HALAMAN DIBUKA
+    // ============================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('filterDate').value = selectedDate;
+      document.getElementById('inDate').value = selectedDate;
+
+      loadLocalState();
+      populateTargetForm();
+      renderDashboard();
+      prefillFormFromExisting();
+
+      // Jika sudah ada URL Apps Script, otomatis tarik data terbaru dari Google Sheets
+      if (apiUrl) {
+        await syncAllWithCloud(false);
+      }
+    });
+  </script>
+</body>
+</html>
