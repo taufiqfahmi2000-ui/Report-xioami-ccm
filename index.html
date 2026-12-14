@@ -220,10 +220,11 @@
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-gray-200">
-          <table class="w-full text-left border-collapse min-w-[940px]">
+          <table class="w-full text-left border-collapse min-w-[1080px]">
             <thead>
               <tr class="bg-[#111827] text-white text-[11px] uppercase tracking-wider">
                 <th class="py-3 px-3.5 font-extrabold sticky left-0 bg-[#111827] z-10">Nama Staff</th>
+                <th class="py-3 px-3 font-extrabold text-right bg-[#ff6900] text-white">All Category (Qty / Val)</th>
                 <th class="py-3 px-3 font-extrabold text-right">Device (Qty / Val)</th>
                 <th class="py-3 px-3 font-extrabold text-right">CE (Qty / Val)</th>
                 <th class="py-3 px-3 font-extrabold text-right">Acc (Qty / Val)</th>
@@ -736,12 +737,16 @@ function doPost(e) {
           }
         }
 
+        let targetRow = foundRowIndex;
         if (foundRowIndex > 0) {
           salesSheet.getRange(foundRowIndex, 1, 1, rowValues.length).setValues([rowValues]);
         } else {
           salesSheet.appendRow(rowValues);
+          targetRow = salesSheet.getLastRow();
           existingValues.push(rowValues);
         }
+
+        salesSheet.getRange(targetRow, 2).setNumberFormat('@').setValue(String(item.date));
       });
 
       return ContentService
@@ -895,7 +900,6 @@ function doPost(e) {
     // INISIALISASI URL PARAMETER (?api=...) & LOCAL STORAGE
     // ============================================================================
     function loadLocalState() {
-      // 1. Cek URL parameter ?api=... (Auto-save untuk link yang dibagikan ke staff)
       const params = new URLSearchParams(window.location.search);
       const paramApi = params.get('api');
       if (paramApi && paramApi.startsWith('https://script.google.com/')) {
@@ -980,7 +984,6 @@ function doPost(e) {
       syncIcon.classList.add('animate-spin-fast');
 
       try {
-        // 1. Jika ada antrean offline, kirim dulu ke Google Sheets
         if (offlineQueue.length > 0) {
           const pushRes = await fetch(apiUrl, {
             method: 'POST',
@@ -994,7 +997,6 @@ function doPost(e) {
           }
         }
 
-        // 2. Tarik data terbaru dari Google Sheets (Sales_Log & Target_Bulanan)
         const res = await fetch(`${apiUrl}?t=${Date.now()}`);
         const data = await res.json();
 
@@ -1092,7 +1094,7 @@ function doPost(e) {
       if (mode === 'daily') {
         list = reports.filter(r => r.date === dateStr);
       } else {
-        const monthPrefix = dateStr.slice(0, 7); // YYYY-MM
+        const monthPrefix = dateStr.slice(0, 7);
         list = reports.filter(r => r.date.startsWith(monthPrefix) && r.date <= dateStr);
       }
       if (staffFilter && staffFilter !== 'ALL') {
@@ -1121,6 +1123,8 @@ function doPost(e) {
         m.tradeinQty += Number(r.tradeinQty) || 0;
         m.tvQty += Number(r.tvQty) || 0;
       });
+      m.allQty = m.devQty + m.ceQty + m.accQty;
+      m.allVal = m.devVal + m.ceVal + m.accVal;
       m.ar = m.devQty > 0 ? (m.accQty / m.devQty) * 100 : 0;
       m.sob = m.devVal > 0 ? (m.accVal / m.devVal) * 100 : 0;
       return m;
@@ -1148,7 +1152,6 @@ function doPost(e) {
       const dailySum = sumMetrics(dailyRows);
       const activeSum = periodMode === 'mtd' ? mtdSum : dailySum;
 
-      // Update label periode
       document.getElementById('runRateSummaryBadge').textContent =
         `Hari ke-${meta.elapsedDays} dari ${meta.totalDays} hari · Run-Rate: ${meta.factor.toFixed(2)}x`;
       document.getElementById('kpiSectionTitle').textContent = periodMode === 'mtd'
@@ -1157,7 +1160,6 @@ function doPost(e) {
       document.getElementById('spotlightPeriodText').textContent = periodMode === 'mtd' ? 'MTD' : 'Hari Ini';
       document.getElementById('tablePeriodText').textContent = periodMode === 'mtd' ? 'MTD' : 'Hari Ini';
 
-      // Target pembagi jika filter per individu (opsional tetap acuan store atau proporsional 1/4)
       const targetDivisor = staffFilter === 'ALL' ? 1 : 4;
 
       const kpiDefinitions = [
@@ -1330,7 +1332,6 @@ function doPost(e) {
         `;
       }).join('');
 
-      // Hitung per staff (selalu seluruh 4 staff untuk Spotlight & Tabel Rekap)
       const periodAllStaffRows = getFilteredReports(periodMode, selectedDate, 'ALL');
       const staffStats = STAFF_LIST.map(name => {
         const sRows = periodAllStaffRows.filter(r => r.staff === name);
@@ -1394,7 +1395,7 @@ function doPost(e) {
     }
 
     // ============================================================================
-    // RENDER TABEL REKAPITULASI PER STAFF
+    // RENDER TABEL REKAPITULASI PER STAFF (TERMASUK ALL CATEGORY)
     // ============================================================================
     function renderStaffSummaryTable(staffStats, storeTotal) {
       const ranked = [...staffStats].sort((a, b) => b.devVal - a.devVal);
@@ -1407,6 +1408,10 @@ function doPost(e) {
           <tr class="hover:bg-gray-50 transition">
             <td class="py-3 px-3.5 font-extrabold text-gray-900 sticky left-0 bg-white z-10 border-r border-gray-100">
               ${s.name}${crown}
+            </td>
+            <td class="py-3 px-3 text-right bg-orange-50/60 border-r border-orange-100">
+              <div class="font-black text-[#ff6900]">${formatShortRupiah(s.allVal)}</div>
+              <div class="text-[11px] font-bold text-gray-600">${formatNumber(s.allQty)} unit</div>
             </td>
             <td class="py-3 px-3 text-right">
               <div class="font-extrabold text-gray-900">${formatShortRupiah(s.devVal)}</div>
@@ -1437,6 +1442,10 @@ function doPost(e) {
       document.getElementById('staffSummaryFoot').innerHTML = `
         <tr>
           <td class="py-3 px-3.5 text-gray-900 sticky left-0 bg-gray-100 z-10">TOTAL STORE</td>
+          <td class="py-3 px-3 text-right bg-orange-100/80 border-r border-orange-200">
+            <div class="font-black text-[#ff6900]">${formatShortRupiah(storeTotal.allVal)}</div>
+            <div class="text-[11px] font-bold text-gray-700">${formatNumber(storeTotal.allQty)} unit</div>
+          </td>
           <td class="py-3 px-3 text-right">
             <div>${formatShortRupiah(storeTotal.devVal)}</div>
             <div class="text-[11px] font-semibold text-gray-500">${storeTotal.devQty} unit</div>
@@ -1579,7 +1588,6 @@ function doPost(e) {
         tvQty: Number(document.getElementById('inTvQty').value) || 0
       };
 
-      // Update state lokal segera agar responsif
       const idx = reports.findIndex(r => r.date === date && r.staff === staff);
       if (idx >= 0) reports[idx] = item;
       else reports.push(item);
@@ -1596,7 +1604,6 @@ function doPost(e) {
       btn.innerHTML = '<span>⏳ Menyimpan ke Google Sheets...</span>';
 
       if (!apiUrl) {
-        // Simpan ke antrean lokal jika URL belum dipasang
         const qIdx = offlineQueue.findIndex(q => q.id === item.id);
         if (qIdx >= 0) offlineQueue[qIdx] = item;
         else offlineQueue.push(item);
@@ -1615,7 +1622,6 @@ function doPost(e) {
         });
         const data = await res.json();
         if (data.status === 'ok') {
-          // Hapus dari antrean jika sebelumnya ada
           offlineQueue = offlineQueue.filter(q => q.id !== item.id);
           persistLocalState();
           updateConnectionUI(true, 'Terhubung ke Google Sheets');
@@ -1747,7 +1753,6 @@ function doPost(e) {
       apiUrl = val;
       localStorage.setItem(STORAGE_KEYS.API_URL, apiUrl);
 
-      // Update URL parameter di browser tanpa reload
       const newUrl = `${window.location.pathname}?api=${encodeURIComponent(apiUrl)}`;
       window.history.replaceState({}, '', newUrl);
       updateShareableLinkUI();
@@ -1797,11 +1802,12 @@ function doPost(e) {
 
       const staffLines = STAFF_LIST.map(name => {
         const s = sumMetrics(list.filter(r => r.staff === name));
-        return `• *${name}*: Dev ${s.devQty}u (${formatShortRupiah(s.devVal)}) | CE ${s.ceQty}u | Acc ${s.accQty}u | AR ${s.ar.toFixed(1)}% | SOB ${s.sob.toFixed(1)}%`;
+        return `• *${name}*: All ${s.allQty}u (${formatShortRupiah(s.allVal)}) | Dev ${s.devQty}u (${formatShortRupiah(s.devVal)}) | CE ${s.ceQty}u | Acc ${s.accQty}u | AR ${s.ar.toFixed(1)}% | SOB ${s.sob.toFixed(1)}%`;
       }).join('\n');
 
       let msg = `${header}\n\n` +
         `*STORE ACHIEVEMENT:*\n` +
+        `• All Category: ${tot.allQty} Unit (${formatRupiah(tot.allVal)})\n` +
         `1. Device: ${tot.devQty} Unit (${formatRupiah(tot.devVal)})\n` +
         `2. CE: ${tot.ceQty} Unit (${formatRupiah(tot.ceVal)})\n` +
         `3. Accessories: ${tot.accQty} Unit (${formatRupiah(tot.accVal)})\n` +
@@ -1826,13 +1832,21 @@ function doPost(e) {
 
     function exportCSV() {
       const list = getFilteredReports(periodMode, selectedDate, 'ALL');
-      const headers = ['Tanggal', 'Staff', 'Device_Qty', 'Device_Val', 'CE_Qty', 'CE_Val', 'Acc_Qty', 'Acc_Val', 'AR_Pct', 'SOB_Pct', 'CPS_Qty', 'BigApp_Qty', 'Tradein_Qty', 'TV_Qty'];
+      const headers = ['Tanggal', 'Staff', 'All_Qty', 'All_Val', 'Device_Qty', 'Device_Val', 'CE_Qty', 'CE_Val', 'Acc_Qty', 'Acc_Val', 'AR_Pct', 'SOB_Pct', 'CPS_Qty', 'BigApp_Qty', 'Tradein_Qty', 'TV_Qty'];
       const rows = list.map(r => {
-        const ar = r.devQty > 0 ? ((r.accQty / r.devQty) * 100).toFixed(2) : '0.00';
-        const sob = r.devVal > 0 ? ((r.accVal / r.devVal) * 100).toFixed(2) : '0.00';
+        const devQty = Number(r.devQty) || 0;
+        const devVal = Number(r.devVal) || 0;
+        const ceQty = Number(r.ceQty) || 0;
+        const ceVal = Number(r.ceVal) || 0;
+        const accQty = Number(r.accQty) || 0;
+        const accVal = Number(r.accVal) || 0;
+        const allQty = devQty + ceQty + accQty;
+        const allVal = devVal + ceVal + accVal;
+        const ar = devQty > 0 ? ((accQty / devQty) * 100).toFixed(2) : '0.00';
+        const sob = devVal > 0 ? ((accVal / devVal) * 100).toFixed(2) : '0.00';
         return [
-          r.date, `"${r.staff}"`, r.devQty, r.devVal, r.ceQty, r.ceVal,
-          r.accQty, r.accVal, ar, sob, r.cpsQty, r.bigQty, r.tradeinQty, r.tvQty
+          r.date, `"${r.staff}"`, allQty, allVal, devQty, devVal, ceQty, ceVal,
+          accQty, accVal, ar, sob, r.cpsQty, r.bigQty, r.tradeinQty, r.tvQty
         ].join(',');
       });
 
@@ -1858,7 +1872,6 @@ function doPost(e) {
       renderDashboard();
       prefillFormFromExisting();
 
-      // Jika sudah ada URL Apps Script, otomatis tarik data terbaru dari Google Sheets
       if (apiUrl) {
         await syncAllWithCloud(false);
       }
